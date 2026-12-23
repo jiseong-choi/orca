@@ -1,0 +1,103 @@
+name: Orca Custom upstream updates
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      verify_current:
+        description: Rebuild the current version even if it is already published
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+concurrency:
+  group: orca-custom-upstream-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.repository == 'jiseong-choi/orca' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      revision: ${{ steps.update.outputs.revision }}
+      version: ${{ steps.update.outputs.version }}
+      build: ${{ steps.update.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the official stable release and merge if needed
+        id: update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFY_CURRENT: ${{ inputs.verify_current }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          args=()
+          if [[ "$VERIFY_CURRENT" == true ]]; then
+            args+=(--verify-current)
+          fi
+          python3 .github/scripts/orca-custom-update.py "${args[@]}"
+
+  build:
+    needs: update
+    if: needs.update.outputs.build == 'true'
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      CUSTOM_REVISION: ${{ needs.update.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.update.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install the project's pinned pnpm
+        run: |
+          test "$(uname -m)" = arm64
+          npm install -g "$(node -p 'require("./package.json").packageManager.split("+")[0]')"
+      - name: Build renderer and check host routing
+        run: bash orca-custom/build.sh
+      - name: Verify upstream, assemble and smoke test
+        run: |
+          python3 orca-custom/package.py "$RUNNER_TEMP/result" "$CUSTOM_REVISION"
+          python3 orca-custom/smoke.py "$RUNNER_TEMP/result/Orca Custom.app"
+          ditto -c -k --keepParent "$RUNNER_TEMP/result/Orca Custom.app" Orca-Custom-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: custom-mac
+          path: Orca-Custom-arm64.zip
+          retention-days: 2
+          compression-level: 0
+
+  publish:
+    needs: [update, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: custom-mac
+      - name: Publish the tested Apple Silicon build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CUSTOM_REVISION: ${{ needs.update.outputs.revision }}
+          VERSION: ${{ needs.update.outputs.version }}
+        run: |
+          tag="custom-$VERSION-${CUSTOM_REVISION:0:12}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag is already published"
+            exit 0
+          fi
+          gh release create "$tag" Orca-Custom-arm64.zip --target "$CUSTOM_REVISION" --latest \
+            --title "Orca Custom $VERSION · arm64" \
+            --notes "Apple Silicon build based on stablyai/orca $VERSION. Includes cross-host chat tabs and workspace split views. Ad hoc signed. Source $CUSTOM_REVISION."
