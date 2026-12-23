@@ -14,11 +14,47 @@ def integrity(data, block=4194304):
 
 def entry(p):
     if p.is_symlink():
-        raise ValueError('Unexpected renderer link')
+        raise ValueError('Unexpected build output link')
     if p.is_dir():
         return {'files':{f.name:entry(f) for f in sorted(p.iterdir())}}
     data=p.read_bytes()
     return {'size':len(data),'unpacked':True,'integrity':integrity(data)}
+
+def overlay_desktop_bundle(source, destination, entries, payload, updater_pattern):
+    updates = 0
+    for path in sorted(source.rglob('*')):
+        if path.is_symlink():
+            raise ValueError(f'Unexpected build output link: {path}')
+        if not path.is_file() or path.suffix == '.map':
+            continue
+        relative = path.relative_to(source)
+        parent = entries
+        for part in relative.parts[:-1]:
+            parent = parent.setdefault(part, {'files': {}})['files']
+        previous = parent.get(path.name, {})
+        data = path.read_bytes()
+        unpacked = previous.get('unpacked') or (
+            source.name == 'main'
+            and relative.parts[0] == 'chunks'
+            and (path.name.startswith('node-') or path.suffix != '.js')
+        )
+        if updater_pattern and path.suffix == '.js' and relative.parts[0] == 'chunks':
+            data, count = updater_pattern.subn(
+                b'getAutomaticUpdateMode:()=>"off",getAutomaticUpdates:()=>false,onBeforeQuitFailure:',
+                data
+            )
+            updates += count
+        metadata = {'size': len(data), 'integrity': integrity(data)}
+        if unpacked:
+            target = destination / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+            metadata['unpacked'] = True
+        else:
+            metadata['offset'] = str(len(payload))
+            payload.extend(data)
+        parent[path.name] = metadata
+    return updates
 
 def pack(app,version,revision):
     run('codesign','--verify','--deep','--strict','-R=anchor apple generic and certificate leaf[subject.OU] = "6CX3WHS9HZ"',app)
@@ -38,27 +74,22 @@ def pack(app,version,revision):
     header=json.loads(raw)
     payload=bytearray(data[8+struct.unpack_from('<I',data,4)[0]:])
     out=header['files']['out']['files']
-    # Override only the two automatic-update preferences, leaving the user's
-    # persisted settings, manual checks, team requirements and signing policy alone.
-    pattern=rb'getAutomaticUpdateMode:\(\)=>[^,]{1,120},getAutomaticUpdates:\(\)=>[^,]{1,120},onBeforeQuitFailure:'
-    replacement=b'getAutomaticUpdateMode:()=>"off",getAutomaticUpdates:()=>false,onBeforeQuitFailure:'
-    changed=0
-    for name,file in out['main']['files']['chunks']['files'].items():
-        if not name.endswith('.js') or 'offset' not in file:
-            continue
-        start=int(file['offset'])
-        end=start+file['size']
-        chunk=payload[start:end]
-        if not re.search(pattern,chunk):
-            continue
-        updated,n=re.subn(pattern,lambda m:replacement.ljust(len(m[0])),chunk)
-        if len(updated)!=len(chunk) or n!=1:
-            raise ValueError('Updater interface changed')
-        payload[start:end]=updated
-        file['integrity']=integrity(updated,file['integrity']['blockSize'])
-        changed+=1
-    if changed!=1:
-        raise ValueError('Unexpected upstream updater. Manual review required.')
+    # Disable automatic updates in the rebuilt desktop bundle.
+    updater_pattern=re.compile(
+        rb'getAutomaticUpdateMode:\(\)=>[^,]{1,120},getAutomaticUpdates:\(\)=>[^,]{1,120},onBeforeQuitFailure:'
+    )
+    for component in ('main','preload'):
+        build = Path('out') / component
+        if not (build / 'index.js').is_file() and component == 'main':
+            raise ValueError('Missing rebuilt desktop entry')
+        if not build.is_dir():
+            raise ValueError(f'Missing rebuilt {component}')
+        updates = overlay_desktop_bundle(
+            build, res/'app.asar.unpacked/out'/component, out[component]['files'], payload,
+            updater_pattern if component == 'main' else None
+        )
+        if component == 'main' and updates != 1:
+            raise ValueError('Unexpected updater in rebuilt bundle. Manual review required.')
     renderer=res/'app.asar.unpacked/out/renderer'
     build=Path('out/renderer')
     for name in ['index.html','popout.html','space.html']:
