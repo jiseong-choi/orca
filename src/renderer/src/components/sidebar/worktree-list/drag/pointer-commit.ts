@@ -1,3 +1,4 @@
+import { commitWorkspaceChatPaneDrop } from './workspace-chat-pane-drop'
 import { dropWorkspacesOutsideWindow } from './sidebar-window-drop'
 import { getWorktreeReorderDropPoint } from './worktree-lineage-drag-drop'
 import {
@@ -54,6 +55,7 @@ export function commitWorktreePointerDrop(args: PointerDropCommitArgs): void {
   const { event, drag, ctx } = args
   if (
     dropWorkspacesOutsideWindow(event, drag.pickedCopies) ||
+    commitWorkspaceChatPaneDrop(event, drag) ||
     drag.windowOnly ||
     !ctx.refreshWorktreeDragSession()
   ) {

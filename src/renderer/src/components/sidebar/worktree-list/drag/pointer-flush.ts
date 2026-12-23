@@ -1,3 +1,4 @@
+import { draggedWorkspaceChat } from './workspace-chat-pane-drop'
 import type React from 'react'
 import type { WorkspaceStatus } from '../../../../../../shared/worktree/types'
 import {
@@ -103,7 +104,10 @@ export function flushWorktreePointerDragFrame(args: WorktreePointerDragFrameArgs
     !hasWorkspaceKanbanSidebarDropBoard()
   ) {
     drag.workspaceBoardDragPreviewRequested = true
-    args.onWorkspaceBoardDragPreviewStart()
+    // Keep the workbench visible for a single workspace that can open as a chat.
+    if (drag.pickedCopies.length !== 1 || !draggedWorkspaceChat(drag)) {
+      args.onWorkspaceBoardDragPreviewStart()
+    }
   }
   const boardTarget = updateWorkspaceKanbanSidebarDropTargetVisual({
     x: drag.currentX,
