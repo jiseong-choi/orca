@@ -63,7 +63,7 @@ def pack(app,version,revision):
     build=Path('out/renderer')
     for name in ['index.html','popout.html','space.html']:
         shutil.copyfile(build/name,renderer/name)
-    shutil.copytree(build/'assets',renderer/'assets',dirs_exist_ok=True)
+    shutil.copytree(build/'assets',renderer/'assets',dirs_exist_ok=True,copy_function=shutil.copyfile)
     out['renderer']=entry(renderer)
     raw=json.dumps(header,separators=(',',':'),ensure_ascii=False).encode()
     padded=raw+b'\0'*(-len(raw)%4)

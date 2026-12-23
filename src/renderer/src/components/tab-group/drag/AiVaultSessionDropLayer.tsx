@@ -178,7 +178,7 @@ export default function AiVaultSessionDropLayer({
         return true
       }
       if (payload.structuredSession) {
-        openDroppedChat(worktreeId, dropTarget.groupId, payload)
+        openDroppedChat(worktreeId, dropTarget.groupId, payload, dropTarget.zone)
         return true
       }
 

@@ -1,6 +1,7 @@
 import {
   dropTabThroughLayoutOwner,
-  applyTabDropAsToday
+  applyTabDropAsToday,
+  type TabDrop
 } from '@/runtime/workspace-layout/commands/tab-group-layout-owner-commands'
 import { hostWorktreeTarget } from '../../../../../shared/worktree/host-qualified-identity'
 import { selectWorkspaceByHostTarget } from '@/store/workspaces/selection/workspace-host-target'
@@ -73,6 +74,12 @@ export function unavailable() {
   )
 }
 
+function placeChatDrop(worktreeId: string, drop: TabDrop): void {
+  if (!dropTabThroughLayoutOwner(worktreeId, drop) && !applyTabDropAsToday(worktreeId, drop)) {
+    unavailable()
+  }
+}
+
 export function openLinkedChat(target: ChatTabTarget, tab: Tab, owner: ExecutionHostId) {
   const { worktreeId, groupId } = target
   const state = useAppStore.getState()
@@ -97,11 +104,17 @@ export function openLinkedChat(target: ChatTabTarget, tab: Tab, owner: Execution
     if (!placed || targetFor(worktreeId, latest.groupId)?.hostId !== destinationHost) {
       return unavailable()
     }
+    if (latest.splitDirection) {
+      placeChatDrop(worktreeId, {
+        kind: 'split',
+        tabId: id,
+        groupId: latest.groupId,
+        direction: latest.splitDirection
+      })
+      return
+    }
     if (placed.groupId !== latest.groupId) {
-      const move = { kind: 'move', tabId: id, groupId: latest.groupId } as const
-      if (!dropTabThroughLayoutOwner(worktreeId, move) && !applyTabDropAsToday(worktreeId, move)) {
-        unavailable()
-      }
+      placeChatDrop(worktreeId, { kind: 'move', tabId: id, groupId: latest.groupId })
       return
     }
     current.focusGroup(worktreeId, placed.groupId)
@@ -109,7 +122,7 @@ export function openLinkedChat(target: ChatTabTarget, tab: Tab, owner: Execution
     current.setActiveTabType('agent-session', worktreeId)
   }
   if (worktreeId === tab.worktreeId && destinationHost === owner) {
-    return unavailable()
+    return show(tab.id, target)
   }
   if (
     shareIdOfSharedHostId(destinationHost) ||
@@ -146,6 +159,7 @@ export function openLinkedChat(target: ChatTabTarget, tab: Tab, owner: Execution
   queueOpen(placementKey(ref), target, (finish) => {
     const id = createNonSecureContextUuid()
     const entityId = linkedChatPrefix + id
+    const splitGroupId = target.splitDirection ? createNonSecureContextUuid() : null
     try {
       localStorage.setItem(entityId, JSON.stringify(ref))
     } catch {
@@ -172,7 +186,9 @@ export function openLinkedChat(target: ChatTabTarget, tab: Tab, owner: Execution
         entityId,
         executionHostId: destinationHost,
         label,
-        targetGroupId: latest.groupId
+        ...(latest.splitDirection
+          ? { split: { sourceGroupId: latest.groupId, splitDirection: latest.splitDirection } }
+          : { targetGroupId: latest.groupId })
       }).id
     }
     const sent = openContentTabThroughLayoutOwner(state, {
@@ -182,11 +198,24 @@ export function openLinkedChat(target: ChatTabTarget, tab: Tab, owner: Execution
         type: 'openRoomTab',
         tabId: id,
         botGroupId: entityId,
-        groupId,
-        ...newGroupSplitOf(state, worktreeId, groupId, id)
+        groupId: splitGroupId ?? groupId,
+        ...(target.splitDirection
+          ? { split: { besideGroupId: groupId, direction: target.splitDirection } }
+          : newGroupSplitOf(state, worktreeId, groupId, id))
       },
       facts: { label },
-      shown: (shownId) => show(shownId, finish()),
+      shown: (shownId) => {
+        const latest = finish()
+        if (
+          splitGroupId &&
+          latest.groupId === groupId &&
+          latest.splitDirection === target.splitDirection
+        ) {
+          show(shownId, { ...latest, groupId: splitGroupId, splitDirection: undefined })
+        } else {
+          show(shownId, latest)
+        }
+      },
       refused,
       drawHere
     })

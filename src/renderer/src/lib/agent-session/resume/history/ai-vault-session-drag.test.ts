@@ -54,3 +54,22 @@ it('drops optional provider title metadata instead of failing when near the 16 K
     command: nearLimit.command
   })
 })
+
+it('carries a sidebar chat with a host-qualified structured session and no shell command', () => {
+  const transfer = new DataTransfer()
+  const payload = {
+    ...base,
+    command: '',
+    sidebarChat: true as const,
+    sessionExecutionHostId: 'runtime:desktop' as const,
+    structuredSession: { workspaceId: 'folder:bot', sessionId: base.sessionId }
+  }
+  writeAiVaultSessionDragData(transfer, payload)
+  clearAiVaultSessionDragData()
+  expect(readAiVaultSessionDragData(transfer)).toEqual(payload)
+  transfer.setData(
+    AI_VAULT_SESSION_DRAG_TYPE,
+    JSON.stringify({ ...base, sidebarChat: true, kind: 'ai-vault-session', version: 1 })
+  )
+  expect(readAiVaultSessionDragData(transfer)).toBeNull()
+})

@@ -1,3 +1,5 @@
+import { sidebarSessionDrag } from '../sidebar-session-drag'
+import { getWorktreeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { memo, type ReactNode } from 'react'
 import { Check, RotateCcw, ChevronRight } from 'lucide-react'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
@@ -132,6 +134,14 @@ export const ThreadCard = memo(function ThreadCard({
           <button
             type="button"
             data-thread-target=""
+            {...sidebarSessionDrag(
+              thread.paneKey,
+              thread.worktree.id,
+              thread.agentType,
+              taskTitle,
+              thread.saved?.host ??
+                getWorktreeExecutionHostId(thread.worktree, thread.repo ?? undefined)
+            )}
             aria-current={selected || undefined}
             data-current={selected || undefined}
             aria-label={[taskTitle, agent, location, label].filter(Boolean).join(', ')}

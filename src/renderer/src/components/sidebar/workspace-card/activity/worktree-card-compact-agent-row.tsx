@@ -1,3 +1,4 @@
+import { sidebarSessionDrag } from '../../sidebar-session-drag'
 import React, { useCallback, useState } from 'react'
 import { DashboardAgentChildDisclosure } from '@/components/dashboard/rows/DashboardAgentChildDisclosure'
 import { AGENT_ROW_TITLE_BESIDE_MODEL_CHIP } from '@/components/dashboard/rows/agent-row-title-floor'
@@ -322,7 +323,14 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
 
   return (
     <div
-      draggable={false}
+      {...(sendTargetStatus || agent.childRow
+        ? { draggable: false }
+        : sidebarSessionDrag(
+            agent.paneKey,
+            agent.tab.worktreeId,
+            agent.agentType,
+            agent.tab.title
+          ))}
       className={cn(
         'compact-agent-row agent-disclosure-row group/compact-agent-row min-w-0 cursor-pointer rounded-sm px-1 text-[11px] leading-none',
         'text-muted-foreground worktree-agent-row-hover',
@@ -340,7 +348,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
         sendTargetRow.onMouseDown(e)
       }}
       onPointerDown={(e) => e.stopPropagation()}
-      onDragStart={(e) => e.stopPropagation()}
+
       data-workspace-agent-row=""
       {...menuTrigger}
       data-focused-agent-pane={highlighted ? 'true' : undefined}

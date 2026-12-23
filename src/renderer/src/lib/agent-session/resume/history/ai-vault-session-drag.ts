@@ -20,6 +20,7 @@ export type AiVaultSessionDragPayload = {
   sessionId: string
   sessionTitle?: string
   sessionTitleKind?: AiVaultSessionTitleKind
+  sidebarChat?: true
   structuredSession?: { sessionId: string; workspaceId: string }
   title: string
   command: string
@@ -102,6 +103,8 @@ function isSerializedPayload(value: unknown): value is SerializedAiVaultSessionD
     isNonEmptyString(payload.sessionId) &&
     (payload.structuredSession === undefined || isStructuredSession(payload.structuredSession)) &&
     isNonEmptyString(payload.title) &&
+    (payload.sidebarChat === undefined ||
+      (payload.sidebarChat === true && isStructuredSession(payload.structuredSession))) &&
     (payload.sessionTitle === undefined || isNonEmptyString(payload.sessionTitle)) &&
     (payload.sessionTitleKind === undefined ||
       (isNonEmptyString(payload.sessionTitle) &&
@@ -197,6 +200,7 @@ export function readAiVaultSessionDragData(
       sessionTitle,
       sessionTitleKind,
       structuredSession,
+      sidebarChat,
       title,
       command,
       sessionFilePath,
@@ -213,6 +217,7 @@ export function readAiVaultSessionDragData(
       sessionId,
       ...(sessionTitle ? { sessionTitle, ...(sessionTitleKind ? { sessionTitleKind } : {}) } : {}),
       ...(structuredSession ? { structuredSession } : {}),
+      ...(sidebarChat ? { sidebarChat } : {}),
       title,
       command,
       ...(sessionFilePath ? { sessionFilePath } : {}),

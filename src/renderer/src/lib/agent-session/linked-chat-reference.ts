@@ -3,7 +3,14 @@ import {
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
-export type ChatTabTarget = { worktreeId: string; groupId: string; hostId: ExecutionHostId }
+import type { GroupSide } from '../../../../shared/workspace-layout/workspace-layout-command-types'
+
+export type ChatTabTarget = {
+  splitDirection?: GroupSide
+  worktreeId: string
+  groupId: string
+  hostId: ExecutionHostId
+}
 type LinkedChat = {
   owner: ExecutionHostId
   source: string

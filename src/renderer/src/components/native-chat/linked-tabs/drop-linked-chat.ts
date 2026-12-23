@@ -1,3 +1,4 @@
+import type { TabDropZone } from '@/components/tab-group/drag/tab-drag-data'
 import { createPlacementQueue, placementKey } from './linked-chat-placement'
 import { isOwnWorkspaceKey } from '@/lib/workspace/ownership/own-workspace-entries'
 import type { AiVaultSessionDragPayload } from '@/lib/agent-session/resume/history/ai-vault-session-drag'
@@ -13,12 +14,23 @@ const queueRestore = createPlacementQueue()
 export function openDroppedChat(
   worktreeId: string,
   groupId: string,
-  payload: AiVaultSessionDragPayload
+  payload: AiVaultSessionDragPayload,
+  zone: TabDropZone
 ) {
   if (
     payload.structuredSession &&
-    dropLinkedChat(worktreeId, groupId, payload.structuredSession, payload.sessionExecutionHostId)
+    dropLinkedChat(
+      worktreeId,
+      groupId,
+      payload.structuredSession,
+      payload.sessionExecutionHostId,
+      payload.sidebarChat ? zone : undefined
+    )
   ) {
+    return
+  }
+  if (payload.sidebarChat) {
+    unavailable()
     return
   }
   void activateAiVaultStructuredSession({
@@ -30,15 +42,20 @@ function dropLinkedChat(
   worktreeId: string,
   groupId: string,
   session: { workspaceId: string; sessionId: string },
-  owner?: ExecutionHostId
+  owner?: ExecutionHostId,
+  zone?: TabDropZone
 ) {
-  const target = targetFor(worktreeId, groupId)
+  const destination = targetFor(worktreeId, groupId)
+  const target = destination && {
+    ...destination,
+    ...(zone && zone !== 'center' ? { splitDirection: zone } : {})
+  }
   if (
     !target ||
     !owner ||
     !isOwnWorkspaceKey(session.workspaceId) ||
     !isOwnWorkspaceKey(worktreeId) ||
-    (session.workspaceId === worktreeId && owner === target.hostId)
+    (!zone && session.workspaceId === worktreeId && owner === target.hostId)
   ) {
     return false
   }
