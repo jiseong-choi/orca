@@ -1,0 +1,59 @@
+name: Orca Custom for Apple Silicon
+on:
+  push:
+    branches: [custom]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: orca-custom-arm64
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'jiseong-choi/orca' && github.ref == 'refs/heads/custom'
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install the project's pinned pnpm
+        run: |
+          test "$(uname -m)" = arm64
+          npm install -g "$(node -p 'require("./package.json").packageManager.split("+")[0]')"
+      - name: Build renderer and check host routing
+        run: bash orca-custom/build.sh
+      - name: Verify upstream, assemble and smoke test
+        run: |
+          python3 orca-custom/package.py "$RUNNER_TEMP/result" "$GITHUB_SHA"
+          python3 orca-custom/smoke.py "$RUNNER_TEMP/result/Orca Custom.app"
+          ditto -c -k --keepParent "$RUNNER_TEMP/result/Orca Custom.app" Orca-Custom-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: custom-mac
+          path: Orca-Custom-arm64.zip
+          retention-days: 2
+          compression-level: 0
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: custom-mac
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(gh api "repos/$GH_REPO/contents/orca-custom/base.json?ref=$GITHUB_SHA" --jq .content | base64 -d | jq -r .tag)
+          tag="custom-$version-${GITHUB_SHA:0:12}"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" Orca-Custom-arm64.zip --target "$GITHUB_SHA" --title "Orca Custom $version · arm64" --notes "Personal, ad-hoc signed Apple Silicon build based on stablyai/orca $version. Includes cross-host chat tabs and workspace split views. No Apple notarization. Source $GITHUB_SHA."
+          fi
