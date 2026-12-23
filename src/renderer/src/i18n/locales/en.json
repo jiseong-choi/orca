@@ -1,4 +1,12 @@
 {
+  "custom": {
+    "projectHosts": {
+      "group": "Show this project together",
+      "add": "Add host to project",
+      "choose": "Choose a host for {{project}}.",
+      "none": "Connect another Orca host to add a checkout here."
+    }
+  },
   "linkedChat": {
     "pickHost": "Chat by host",
     "unavailable": "This chat is unavailable. Open it in its original workspace first.",

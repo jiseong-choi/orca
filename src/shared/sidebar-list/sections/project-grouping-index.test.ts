@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   getProjectCheckoutKey,
+  groupProjectCheckouts,
   getProjectGroupingSettings,
   type ProjectGroupingSettings
 } from '../../project/grouping/project-grouping-settings'
@@ -145,5 +146,17 @@ describe('project grouping resolver', () => {
       'local\0//wsl/ubuntu/Code/Orca'
     )
     expect(getProjectCheckoutKey(setup('no-path', ''))).toBe('local\0no-path')
+  })
+})
+
+it('joins a project across local and paired hosts while preserving unrelated overrides', () => {
+  const windows = setup('win', 'C:\\dev\\orca', { hostId: 'runtime:windows' })
+  const overrides = groupProjectCheckouts(PROJECT, [cloneA, windows, folder], {
+    [getProjectCheckoutKey(folder)]: 'separate'
+  })
+  expect(overrides[getProjectCheckoutKey(folder)]).toBe('separate')
+  expect(groupKeys([cloneA, windows], { mode: 'separate', overrides })).toEqual({
+    'clone-a': `project:${PROJECT}`,
+    win: `project:${PROJECT}`
   })
 })

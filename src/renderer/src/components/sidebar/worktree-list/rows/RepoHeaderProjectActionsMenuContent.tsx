@@ -5,6 +5,7 @@ import {
   EyeOff,
   FolderInput,
   FolderTree,
+  Monitor,
   // `Shapes` is lucide-react's own export name; exempted in config/oxlint-anti-slop.json.
   Shapes,
   SlidersHorizontal,
@@ -69,6 +70,7 @@ export function RepoHeaderProjectActionsMenuContent({
   projectGroups,
   actions,
   resolvedWindowEntries,
+  onAddHost,
   align = 'end',
   sideOffset = 6
 }: {
@@ -78,6 +80,7 @@ export function RepoHeaderProjectActionsMenuContent({
   projectGroups: readonly ProjectGroup[]
   actions: RepoHeaderProjectActions
   resolvedWindowEntries: readonly ResolvedProjectWindowEntry[] | null
+  onAddHost?: (repo: Repo) => void
   align?: 'start' | 'end'
   sideOffset?: number
 }): React.JSX.Element {
@@ -99,6 +102,12 @@ export function RepoHeaderProjectActionsMenuContent({
         <SlidersHorizontal className="size-3.5" />
         {t('auto.components.sidebar.WorktreeList.2cdffbc728', 'Project Settings')}
       </DropdownMenuItem>
+      {onAddHost ? (
+        <DropdownMenuItem onSelect={() => onAddHost(repo)}>
+          <Monitor className="size-3.5" />
+          {t('custom.projectHosts.add', 'Add host to project')}
+        </DropdownMenuItem>
+      ) : null}
       <DropdownMenuItem
         onSelect={() => actions.onOpenRepoSettings(repo.id, getRepositoryIconSectionId(repo.id))}
       >

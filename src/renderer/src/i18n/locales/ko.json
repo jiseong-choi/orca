@@ -1,4 +1,12 @@
 {
+  "custom": {
+    "projectHosts": {
+      "group": "이 프로젝트를 하나로 묶기",
+      "add": "프로젝트에 호스트 추가",
+      "choose": "{{project}}에 추가할 호스트를 고르세요.",
+      "none": "다른 Orca 호스트를 연결하면 이 프로젝트에 추가할 수 있습니다."
+    }
+  },
   "workspaceChatSplit": {
     "visible": "분할 표시 중",
     "visibleLabel": "분할 화면에 표시 중인 대화",

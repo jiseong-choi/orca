@@ -31,6 +31,12 @@ const LazyRepoHeaderProjectActionsMenuContent = lazyWithRetry(
   { reloadKey: 'repo-header-project-actions-menu-content' }
 )
 
+const LazyAddProjectHostDialog = lazyWithRetry(
+  () =>
+    import('./AddProjectHostDialog').then((module) => ({ default: module.AddProjectHostDialog })),
+  { reloadKey: 'add-project-host-dialog' }
+)
+
 export type RepoHeaderProjectActions = {
   getWorktreeVisibilityDefaults: (repo: Repo) => WorktreeVisibilityDefaults | undefined
   onOpenRepoSettings: (projectId: string, sectionId?: string) => void
@@ -44,6 +50,7 @@ export type RepoHeaderProjectActions = {
 }
 
 type RepoHeaderMenuContextValue = {
+  readonly onAddHost: (repo: Repo) => void
   readonly buttonMenuOpen: boolean
   readonly onButtonOpenChange: (open: boolean) => void
   readonly resolvedWindowEntries: readonly ResolvedProjectWindowEntry[] | null
@@ -66,6 +73,7 @@ export function RepoHeaderMenuScope({
   actions: RepoHeaderProjectActions
   children: React.ReactNode
 }): React.JSX.Element {
+  const [hostProject, setHostProject] = useState<Repo | null>(null)
   const [open, setOpen] = useState(false)
   const [anchorPoint, setAnchorPoint] = useState<{ x: number; y: number } | null>(null)
   const [resolvedWindowEntries, setResolvedWindowEntries] = useState<
@@ -101,6 +109,7 @@ export function RepoHeaderMenuScope({
   const buttonMenuOpen = open && anchorPoint === null
   const contextValue = useMemo<RepoHeaderMenuContextValue>(
     () => ({
+      onAddHost: setHostProject,
       buttonMenuOpen,
       onButtonOpenChange: handleOpenChange,
       resolvedWindowEntries
@@ -126,6 +135,11 @@ export function RepoHeaderMenuScope({
 
   return (
     <RepoHeaderMenuContext.Provider value={contextValue}>
+      {hostProject ? (
+        <React.Suspense fallback={null}>
+          <LazyAddProjectHostDialog repo={hostProject} onClose={() => setHostProject(null)} />
+        </React.Suspense>
+      ) : null}
       <div className="relative" onContextMenu={handleContextMenu}>
         {children}
         {anchorPoint !== null ? (
@@ -149,6 +163,7 @@ export function RepoHeaderMenuScope({
                   resolvedWindowEntries={resolvedWindowEntries}
                   align="start"
                   sideOffset={0}
+                  onAddHost={setHostProject}
                 />
               </React.Suspense>
             ) : null}
@@ -233,6 +248,7 @@ export const RepoHeaderProjectActionsMenu = React.memo(function RepoHeaderProjec
             label={label}
             projectGroups={projectGroups}
             actions={actions}
+            onAddHost={scope?.onAddHost}
             resolvedWindowEntries={resolvedWindowEntries}
           />
         </React.Suspense>

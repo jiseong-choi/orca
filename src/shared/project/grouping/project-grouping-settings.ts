@@ -105,6 +105,21 @@ export function getProjectCheckoutKey(setup: CheckoutKeySetup): string {
   return `${getProjectSetupExecutionSurface(setup)}\0${path || setup.id}`
 }
 
+/** Group one project's registered checkouts without changing the viewer's other projects. */
+export function groupProjectCheckouts(
+  projectId: string,
+  setups: readonly (CheckoutKeySetup & Pick<ProjectHostSetup, 'projectId'>)[],
+  overrides: ProjectGroupingClientSettings['projectGroupingOverrides']
+): Record<string, ProjectGroupingMode> {
+  const next = { ...overrides }
+  for (const setup of setups) {
+    if (setup.projectId === projectId) {
+      next[getProjectCheckoutKey(setup)] = 'repository'
+    }
+  }
+  return next
+}
+
 export function isProjectGroupingMode(value: unknown): value is ProjectGroupingMode {
   return value === 'repository' || value === 'separate'
 }
