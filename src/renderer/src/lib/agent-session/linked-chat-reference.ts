@@ -1,9 +1,6 @@
-import {
-  parseExecutionHostId,
-  type ExecutionHostId
-} from '../../../../shared/execution-host/execution-host'
-import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
-import type { GroupSide } from '../../../../shared/workspace-layout/workspace-layout-command-types'
+import { parseExecutionHostId, type ExecutionHostId } from '#shared/execution-host/execution-host'
+import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
+import type { GroupSide } from '#shared/workspace-layout/workspace-layout-command-types'
 
 export type ChatTabTarget = {
   splitDirection?: GroupSide

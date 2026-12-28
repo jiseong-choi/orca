@@ -8,13 +8,13 @@ import {
 } from '@/lib/workspace/ownership/own-workspace-entries'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
-import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
+import { isTuiAgent } from '#shared/agent-launch/catalog/tui-agent-config'
 import { readHostStructuredAgents } from '@/runtime/native-chat/agent-catalogs/host-structured-agents'
 import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import {
   shareIdOfSharedHostId,
   unscopeSharedFolderWorkspaceKey
-} from '../../../../../shared/workspace/identity/shared-folder-workspace-id'
+} from '#shared/workspace/identity/shared-folder-workspace-id'
 import { structuredAgentSessionTargetForHost } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { useStructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-name-observation'
 import { projectedStructuredChatTabName } from '@/runtime/native-chat/naming/structured-chat-tab-name'
@@ -41,8 +41,8 @@ import {
   unavailable,
   targetFor
 } from './open-linked-chat'
-import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import type { Tab } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
 
 function WorkspaceItems({
   target,

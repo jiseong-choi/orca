@@ -1,14 +1,14 @@
 import { Monitor } from 'lucide-react'
 import { isLinkedChat } from '@/lib/agent-session/linked-chat-reference'
-import { BotGroupTabIcon, useBotGroupTabInfo } from '../../bots/BotGroupTabIcon'
+import { BotGroupTabIcon, useBotGroupTabInfo } from '../../bots/groups/BotGroupTabIcon'
 import { botGroupRoomSessions } from '@/lib/bot-group-room-sessions'
 import { renameBotGroupRoom } from '@/lib/bot-group-room-rename'
-import { botGroupRenameErrorMessage } from '../../bots/bot-presentation'
+import { botGroupRenameErrorMessage } from '../../bots/core/bot-presentation'
 import { toast } from 'sonner'
 import { terminalTabHasUnreadActivity } from '../terminal-tabs/terminal-tab-activity-status'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import type { Translate } from '@/i18n/use-translate'
-import type { Tab } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
+import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
 
 export function useRoomTabPresentation(tab: Tab | null, liveLabel: string, t: Translate) {
   const linked = tab && isLinkedChat(tab)

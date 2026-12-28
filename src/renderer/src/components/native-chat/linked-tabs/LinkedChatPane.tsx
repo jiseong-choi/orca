@@ -10,9 +10,9 @@ import {
 import { useAppStoreEntry } from '@/store/use-app-store-keys'
 import { RetainedPaneHost } from '../../tab-group/retained-pane/RetainedPaneHost'
 import { NativeChatSurfaceSlot } from '../pane/routing/NativeChatSurfaceHost'
-import { isStructuredTab } from '../../../../../shared/agent-session/view/structured-agent-session-tab'
-import type { Tab } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
-import { shareIdOfSharedHostId } from '../../../../../shared/workspace/identity/shared-folder-workspace-id'
+import { isStructuredTab } from '#shared/agent-session/view/structured-agent-session-tab'
+import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
+import { shareIdOfSharedHostId } from '#shared/workspace/identity/shared-folder-workspace-id'
 
 export function LinkedChatPane({
   tab,

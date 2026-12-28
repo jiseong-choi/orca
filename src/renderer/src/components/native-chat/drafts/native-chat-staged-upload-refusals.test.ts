@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { AGENT_SESSION_ATTACHMENT_MAX_BYTES } from '../../../../../shared/agent-session/agent-session-attachments'
+import { AGENT_SESSION_ATTACHMENT_MAX_BYTES } from '#shared/agent-session/agent-session-attachments'
 import { attachNativeChatLocalAttachmentPaths } from '../attachments/intake/native-chat-local-attachment-drop'
 import {
   addIntakeRefusals,
@@ -17,13 +17,13 @@ import {
   unreachableUploadError,
   uploadFailureReasonFromError,
   uploadResultFailureError
-} from './native-chat-staged-upload-failure'
+} from '@/store/native-chat/drafts/native-chat-staged-upload-failure'
 import {
   getNativeChatStagedUploadState,
   retryNativeChatStagedUpload,
   setNativeChatStagedUploadRetryHandler,
   setNativeChatStagedUploadState
-} from './native-chat-staged-uploads'
+} from '@/store/native-chat/drafts/native-chat-staged-uploads'
 
 const OWNER = {
   kind: 'runtime-session' as const,

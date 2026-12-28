@@ -3,12 +3,12 @@ import {
   applyTabDropAsToday,
   type TabDrop
 } from '@/runtime/workspace-layout/commands/tab-group-layout-owner-commands'
-import { hostWorktreeTarget } from '../../../../../shared/worktree/host-qualified-identity'
+import { hostWorktreeTarget } from '#shared/worktree/host-qualified-identity'
 import { selectWorkspaceByHostTarget } from '@/store/workspaces/selection/workspace-host-target'
 import { createPlacementQueue, placementKey } from './linked-chat-placement'
 import { isOwnWorkspaceKey } from '@/lib/workspace/ownership/own-workspace-entries'
-import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
-import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
+import { createNonSecureContextUuid } from '#shared/identifiers/non-secure-context-uuid'
+import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
 import { openContentTabThroughLayoutOwner } from '@/runtime/workspace-layout/intents/layout-owner-content-tab-open'
 import { newGroupSplitOf } from '@/runtime/workspace-layout/commands/layout-owner-new-group-split'
 import { getKnownExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
@@ -24,9 +24,9 @@ import { structuredAgentSessionTargetForHost } from '@/runtime/native-chat/sessi
 import {
   shareIdOfSharedHostId,
   unscopeSharedFolderWorkspaceKey
-} from '../../../../../shared/workspace/identity/shared-folder-workspace-id'
-import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import type { Tab } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
+} from '#shared/workspace/identity/shared-folder-workspace-id'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
 
 import { translate } from '@/i18n/i18n'
 import { toast } from 'sonner'

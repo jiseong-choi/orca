@@ -21,10 +21,10 @@ import {
   type NeedsSetupProjectHostOption
 } from '@/lib/workspace/creation/project-host-setup-options'
 import { resolveProjectCloneUrlPrefill } from '@/lib/workspace/creation/project-clone-url-prefill'
-import { groupProjectCheckouts } from '../../../../../../shared/project/grouping/project-grouping-settings'
-import { getProjectHostSetupForRepo } from '../../../../../../shared/project/host-setup/project-host-setup-lookup'
-import { getRepoKind } from '../../../../../../shared/repository/repo-kind'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
+import { groupProjectCheckouts } from '#shared/project/grouping/project-grouping-settings'
+import { getProjectHostSetupForRepo } from '#shared/project/host-setup/project-host-setup-lookup'
+import { getRepoKind } from '#shared/repository/repo-kind'
+import type { Repo } from '#shared/repository/repo-types'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 
 export function AddProjectHostDialog({ repo, onClose }: { repo: Repo; onClose: () => void }) {

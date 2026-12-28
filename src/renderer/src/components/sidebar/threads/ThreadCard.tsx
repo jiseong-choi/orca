@@ -1,5 +1,5 @@
 import { sidebarSessionDrag } from '../sidebar-session-drag'
-import { getWorktreeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import { getWorktreeExecutionHostId } from '#shared/execution-host/execution-host'
 import { memo, type ReactNode } from 'react'
 import { Check, RotateCcw, ChevronRight } from 'lucide-react'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'

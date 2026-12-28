@@ -1,10 +1,10 @@
 import type { DragEvent } from 'react'
 import { useAppStore } from '@/store'
-import { chatPaneKeySessionId } from '../../../../shared/agent-session/view/chat-pane-address'
-import { isAiVaultAgent } from '../../../../shared/ai-vault/contracts/ai-vault-types'
-import { shareIdOfSharedHostId } from '../../../../shared/workspace/identity/shared-folder-workspace-id'
+import { chatPaneKeySessionId } from '#shared/agent-session/view/chat-pane-address'
+import { isAiVaultAgent } from '#shared/ai-vault/contracts/ai-vault-types'
+import { shareIdOfSharedHostId } from '#shared/workspace/identity/shared-folder-workspace-id'
 import { isOwnWorkspaceKey } from '@/lib/workspace/ownership/own-workspace-entries'
-import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import {
   writeAiVaultSessionDragData,
   AI_VAULT_SESSION_DRAG_START_EVENT,

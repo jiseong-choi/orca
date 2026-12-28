@@ -5,8 +5,8 @@ import type { AiVaultSessionDragPayload } from '@/lib/agent-session/resume/histo
 import { activateAiVaultStructuredSession } from '@/lib/agent-session/open/activate-ai-vault-structured-session'
 import { useAppStore } from '@/store'
 import { structuredAgentSessionTargetForHost } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
-import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import { shareIdOfSharedHostId } from '../../../../../shared/workspace/identity/shared-folder-workspace-id'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import { shareIdOfSharedHostId } from '#shared/workspace/identity/shared-folder-workspace-id'
 import { targetFor, linkedChatOwner, openLinkedChat, unavailable } from './open-linked-chat'
 
 const queueRestore = createPlacementQueue()

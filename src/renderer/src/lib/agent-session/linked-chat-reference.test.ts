@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
+import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
 import { decodeLinkedChat, findLinkedChatSource } from './linked-chat-reference'
 
 it('keeps a moved view bound to its destination host even when two hosts expose the same workspace ID', () => {

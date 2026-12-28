@@ -11,13 +11,10 @@ import {
   registerTabGroupBody
 } from '@/components/tab-group/retained-pane/tab-group-body-geometry'
 import { tabGroupBodyAnchorName } from '@/components/tab-group/retained-pane/tab-group-body-anchor'
-import {
-  getRepoExecutionHostId,
-  parseExecutionHostId
-} from '../../../../../shared/execution-host/execution-host'
+import { getRepoExecutionHostId, parseExecutionHostId } from '#shared/execution-host/execution-host'
 import { getIndexedReposById } from '@/store/repos/repository-catalog-index'
 import {
-  executionHostLabelFields,
+  EXECUTION_HOST_LABEL_FIELDS,
   selectExecutionHostDisplayLabel
 } from '@/runtime/hosts/display/execution-host-display-label'
 import type { ShownNativeChatSurfaceEntry } from '../pane/routing/native-chat-surface-slots'
@@ -41,7 +38,7 @@ function WorkspaceChatSplitPane({ entry }: { entry: ShownNativeChatSurfaceEntry 
   const workspaceName = [projectName, workspace?.displayName || workspace?.branch]
     .filter(Boolean)
     .join(' · ')
-  const hostName = useAppStoreFields(executionHostLabelFields, (state) =>
+  const hostName = useAppStoreFields(EXECUTION_HOST_LABEL_FIELDS, (state) =>
     host ? selectExecutionHostDisplayLabel(state, host.id, { t }) : ''
   )
   const anchorId = entry.anchorGroupId!

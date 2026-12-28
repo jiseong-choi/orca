@@ -1,7 +1,7 @@
 import { useAppStore } from '@/store'
 import { selectActiveTabForWorktree } from '@/store/slices/tabs/active-tab-selection'
-import { getActiveSidebarWorkspaceId } from '../../../../../../shared/workspace/identity/workspace-scope'
-import { getExecutionHostIdFromWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
+import { getActiveSidebarWorkspaceId } from '#shared/workspace/identity/workspace-scope'
+import { getExecutionHostIdFromWorktreeHostIdentity } from '#shared/worktree/host-qualified-identity'
 import {
   findTabGroupPanelUnderPointer,
   getTabGroupBodyRect
@@ -14,7 +14,7 @@ import {
 } from '@/components/native-chat/linked-tabs/open-linked-chat'
 import { isWorkspaceKanbanSidebarDropPointInBoard } from '../../workspace-board/drag/workspace-kanban-sidebar-drop'
 import type { WorktreePointerDrag } from './row-state'
-import type { Tab } from '../../../../../../shared/workspace-layout/tab-groups/tab-types'
+import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
 
 /** Use the selected native chat, or the most recently focused native chat on this copy. */
 export function draggedWorkspaceChat(
