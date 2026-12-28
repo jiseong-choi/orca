@@ -100,6 +100,15 @@ export async function openCodexStructuredSession(
   current()
   const prepared = await wait(prepareCodexThreadLaunch(connection, opening, { init, log }))
   current()
+  if (launch.resumeThreadId === null && !launch.readOnly) {
+    // Settle account plugin discovery before Codex takes the first prompt's skill snapshot.
+    await wait(
+      connection
+        .request('plugin/reconcile', { reason: 'orca-chat-start' }, { timeoutMs: 2500 })
+        .catch(() => undefined)
+    )
+    current()
+  }
   const commandEnv = {
     ...launch.commandEnv,
     ...(launch.visuals ? { [NATIVE_CHAT_SCRATCH_DIR_ENV]: launch.visuals.folder } : {})
