@@ -31,7 +31,7 @@ import { prepareCodexThreadLaunch } from '../launch/codex-background-compaction'
 import { withCodexReadOnlyMcpOff } from '../prompts/codex-structured-read-only'
 import { NATIVE_CHAT_SCRATCH_DIR_ENV } from '../../../native-chat/conversation-files/native-chat-visuals-delivery'
 import * as codexSessionOptions from '../catalog/codex-structured-session-options'
-import { CodexSkillReport } from '../catalog/codex-structured-skill-report'
+import { CodexSkillReport, settleCodexSkills } from '../catalog/codex-structured-skill-report'
 import { codexMessageInputOptions } from '../../../../shared/agent-session/options/codex-message-compiler'
 import { codexAcquireCatalogAccess } from '../catalog/codex-structured-acquire-catalog'
 import {
@@ -98,17 +98,10 @@ export async function openCodexStructuredSession(
   // A read-only thread opens only with every MCP server its config has turned off.
   const opening = await wait(withCodexReadOnlyMcpOff(connection, launch, deps.requestTimeoutMs))
   current()
+  await wait(settleCodexSkills(connection, launch.resumeThreadId === null && !launch.readOnly))
+  current()
   const prepared = await wait(prepareCodexThreadLaunch(connection, opening, { init, log }))
   current()
-  if (launch.resumeThreadId === null && !launch.readOnly) {
-    // Settle account plugin discovery before Codex takes the first prompt's skill snapshot.
-    await wait(
-      connection
-        .request('plugin/reconcile', { reason: 'orca-chat-start' }, { timeoutMs: 2500 })
-        .catch(() => undefined)
-    )
-    current()
-  }
   const commandEnv = {
     ...launch.commandEnv,
     ...(launch.visuals ? { [NATIVE_CHAT_SCRATCH_DIR_ENV]: launch.visuals.folder } : {})

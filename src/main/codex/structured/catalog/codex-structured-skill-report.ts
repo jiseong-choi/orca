@@ -14,6 +14,18 @@ type CodexSkillReportDeps = {
   logger?: StructuredAgentSessionLogger
 }
 
+export async function settleCodexSkills(
+  connection: Pick<CodexAppServerConnection, 'request'>,
+  freshWritableThread: boolean
+): Promise<void> {
+  if (freshWritableThread) {
+    // Settle account plugin discovery before Codex takes the first prompt's skill snapshot.
+    await connection
+      .request('plugin/reconcile', { reason: 'orca-chat-start' }, { timeoutMs: 2500 })
+      .catch(() => undefined)
+  }
+}
+
 /** Undefined until skills/list succeeds; clients retain their folder scan meanwhile. */
 export class CodexSkillReport {
   private commands: AgentSessionSlashCommand[] | undefined
