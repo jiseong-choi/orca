@@ -4,6 +4,10 @@ on:
     - cron: '23 */6 * * *'
   workflow_dispatch:
     inputs:
+      use_current_base:
+        description: Publish the current custom branch using its pinned upstream release
+        type: boolean
+        default: false
       verify_current:
         description: Rebuild the current version even if it is already published
         type: boolean
@@ -32,11 +36,15 @@ jobs:
         id: update
         env:
           GH_TOKEN: ${{ github.token }}
+          USE_CURRENT_BASE: ${{ inputs.use_current_base }}
           VERIFY_CURRENT: ${{ inputs.verify_current }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           args=()
+          if [[ "$USE_CURRENT_BASE" == true ]]; then
+            args+=(--use-current-base)
+          fi
           if [[ "$VERIFY_CURRENT" == true ]]; then
             args+=(--verify-current)
           fi

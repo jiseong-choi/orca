@@ -96,14 +96,19 @@ def is_published(repository, tag, revision):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-current", action="store_true")
+    parser.add_argument("--use-current-base", action="store_true")
     args = parser.parse_args()
     git("fetch", "--no-tags", "--depth=1", "origin", "refs/heads/custom")
     head = git("rev-parse", "FETCH_HEAD")
     base = json.loads(git("show", f"{head}:{BASE_FILE}"))
-    release = json.loads(run("gh", "api", f"repos/{UPSTREAM}/releases/latest"))
-    revision, tag = advance(head, base, release, f"https://github.com/{UPSTREAM}.git")
+    revision, tag = head, base["tag"]
+    if not args.use_current_base:
+        release = json.loads(run("gh", "api", f"repos/{UPSTREAM}/releases/latest"))
+        print(f"Official release: {release['tag_name']}")
+        revision, tag = advance(head, base, release, f"https://github.com/{UPSTREAM}.git")
+    version(tag)
     published = is_published(os.environ["GITHUB_REPOSITORY"], f"custom-{tag}-{revision[:12]}", revision)
-    print(f"Official release: {release['tag_name']}; custom base: {tag}; already published: {published}")
+    print(f"Custom base: {tag}; already published: {published}")
     with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
         print(f"revision={revision}", f"version={tag}", f"build={str(not published or args.verify_current).lower()}", sep="\n", file=output)
 
