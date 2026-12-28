@@ -53,7 +53,7 @@ jobs:
   build:
     needs: update
     if: needs.update.outputs.build == 'true'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     env:
       ORCA_BACKGROUND_LAUNCH: '1'
