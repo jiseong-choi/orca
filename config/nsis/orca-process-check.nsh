@@ -27,6 +27,8 @@
 ; Extra scans a silent install makes, without terminating anything, before it gives up.
 !define ORCA_SILENT_BLOCKED_SCANS 10
 !define ORCA_SILENT_BLOCKED_SCAN_INTERVAL_MS 2000
+!define ORCA_INSTALL_DEFERRED_EXIT_CODE 75
+Var /GLOBAL orcaInstallIdleOnly
 
 ; PROCESSENTRY32W below is laid out for the 32-bit installer electron-builder builds.
 !if ${NSIS_PTR_SIZE} != 4
@@ -107,6 +109,12 @@
   !endif
 !macroend
 
+!macro ORCA_DEFER_IDLE_INSTALL
+  !insertmacro ORCA_RELEASE_OWNED_INSTALL_LOCK
+  SetErrorLevel ${ORCA_INSTALL_DEFERRED_EXIT_CODE}
+  Quit
+!macroend
+
 ; Set GRACE_REG to NOW_REG + grace when we own install.lock, or NOW_REG during uninstallOldVersion retries
 ; so a stuck holder does not repeat the 22 s busy-file wait across all five retries.
 !macro ORCA_SET_BUSY_FILE_GRACE NOW_REG GRACE_REG
@@ -169,6 +177,9 @@
   Push $R9
   ; Keep our PID in $6, not $R9: ${isUpdated} overwrites $R9 with "true"/"false".
   System::Call "kernel32::GetCurrentProcessId() i .r6"
+  ; The Custom updater passes this environment flag to the installer and its uninstaller child.
+  ReadEnvStr $orcaInstallIdleOnly "ORCA_CUSTOM_INSTALL_IDLE_ONLY"
+  ClearErrors
   !insertmacro ORCA_ACQUIRE_OWNED_INSTALL_LOCK $6
   ; $R8 is the tick count after which processes still running are terminated.
   System::Call "kernel32::GetTickCount() i .R8"
@@ -203,6 +214,14 @@
     ${If} $R0 <> -1
       System::Call "*$R1(i 556)"
       System::Call "kernel32::Process32FirstW(p R0, p R1) i .R2"
+      ${If} $orcaInstallIdleOnly == "1"
+      ${AndIf} $R2 == 0
+        System::Call "kernel32::CloseHandle(p R0)"
+        ${If} $R1 <> 0
+          System::Free $R1
+        ${EndIf}
+        !insertmacro ORCA_DEFER_IDLE_INSTALL
+      ${EndIf}
       ${DoWhile} $R2 != 0
         System::Call "*$R1(i, i, i .R3)"
         ; Skip this process: an uninstaller run in place lives in $INSTDIR.
@@ -225,7 +244,8 @@
                 ${EndIf}
                 ; $0 is set only after a pass that found something (and, on a manual install,
                 ; after the user agreed), so nothing is terminated before that.
-                ${If} $1 >= 0
+                ${If} $orcaInstallIdleOnly != "1"
+                ${AndIf} $1 >= 0
                 ${AndIf} $0 != ""
                 ${AndIf} $9 == 0
                   ${If} $2 == ""
@@ -250,11 +270,19 @@
       System::Free $R1
     ${EndIf}
 
+    ${If} $orcaInstallIdleOnly == "1"
+      ${If} $R7 != 0
+      ${OrIf} $R0 == -1
+        !insertmacro ORCA_DEFER_IDLE_INSTALL
+      ${EndIf}
+    ${EndIf}
+
     ; Only a scan that ran and found nothing ends the check; a failed snapshot is retried.
     ${If} $R7 == 0
     ${AndIf} $R0 <> -1
       IntOp $4 $3 - $5
       ${If} $4 < 0
+      ${OrIf} $orcaInstallIdleOnly == "1"
         StrCpy $R5 "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
         ; FILE_WRITE_DATA | DELETE (0x10002), no sharing (0), OPEN_EXISTING (3): fails with
         ; ERROR_SHARING_VIOLATION (32) or ERROR_LOCK_VIOLATION (33) while any process executes Orca.exe.
@@ -262,6 +290,12 @@
         Pop $R6
         ${If} $R4 <> -1
           System::Call "kernel32::CloseHandle(p R4)"
+          ${ExitDo}
+        ${ElseIf} $orcaInstallIdleOnly == "1"
+          ${If} $R6 != 2
+          ${AndIf} $R6 != 3
+            !insertmacro ORCA_DEFER_IDLE_INSTALL
+          ${EndIf}
           ${ExitDo}
         ${ElseIf} $R6 != 32
         ${AndIf} $R6 != 33

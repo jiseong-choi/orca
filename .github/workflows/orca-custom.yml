@@ -1,16 +1,40 @@
-name: Orca Custom for Apple Silicon
+name: Orca Custom for macOS and Windows
 on:
   push:
     branches: [custom]
   workflow_dispatch:
 permissions:
   contents: read
+# Keep serialization with already-running Mac releases.
 concurrency:
   group: orca-custom-arm64
   cancel-in-progress: false
 jobs:
-  build:
+  prepare:
     if: github.repository == 'jiseong-choi/orca' && github.ref == 'refs/heads/custom'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      revision: ${{ steps.release.outputs.revision }}
+      version: ${{ steps.release.outputs.version }}
+      tag: ${{ steps.release.outputs.tag }}
+      build_mac: ${{ steps.release.outputs.build_mac }}
+      build_windows: ${{ steps.release.outputs.build_windows }}
+      publish: ${{ steps.release.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: orca-custom
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash orca-custom/release.sh prepare
+
+  build-mac:
+    needs: prepare
+    if: needs.prepare.outputs.build_mac == 'true'
     runs-on: macos-15
     timeout-minutes: 45
     env:
@@ -19,6 +43,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ needs.prepare.outputs.revision }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -29,8 +54,10 @@ jobs:
       - name: Build renderer and check host routing
         run: bash orca-custom/build.sh
       - name: Verify upstream, assemble and smoke test
+        env:
+          RELEASE_REVISION: ${{ needs.prepare.outputs.revision }}
         run: |
-          python3 orca-custom/package.py "$RUNNER_TEMP/result" "$GITHUB_SHA"
+          python3 orca-custom/package.py "$RUNNER_TEMP/result" "$RELEASE_REVISION"
           python3 orca-custom/smoke.py "$RUNNER_TEMP/result/Orca Custom.app"
           ditto -c -k --keepParent "$RUNNER_TEMP/result/Orca Custom.app" Orca-Custom-arm64.zip
       - uses: actions/upload-artifact@v4
@@ -39,21 +66,70 @@ jobs:
           path: Orca-Custom-arm64.zip
           retention-days: 2
           compression-level: 0
+          if-no-files-found: error
+
+  build-windows:
+    needs: prepare
+    if: needs.prepare.outputs.build_windows == 'true'
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ needs.prepare.outputs.revision }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install the project's pinned pnpm
+        run: |
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+          npm.cmd install --global ($package.packageManager -split '\+')[0]
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm.cmd prefix --global | Add-Content -LiteralPath $env:GITHUB_PATH
+      - name: Build and verify the Windows installer
+        env:
+          RELEASE_REVISION: ${{ needs.prepare.outputs.revision }}
+        run: |
+          ./orca-custom/build-windows.ps1 -SourceDirectory . -OutputDirectory (Join-Path $env:RUNNER_TEMP orca-custom-assets) `
+            -Revision $env:RELEASE_REVISION
+      - uses: actions/upload-artifact@v4
+        with:
+          name: custom-windows
+          path: ${{ runner.temp }}/orca-custom-assets/Orca-Custom-windows-x64.exe
+          retention-days: 2
+          compression-level: 0
+          if-no-files-found: error
+
   publish:
-    needs: build
+    needs: [prepare, build-mac, build-windows]
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.publish == 'true' &&
+      (needs.prepare.outputs.build_mac == 'false' || needs.build-mac.result == 'success') &&
+      (needs.prepare.outputs.build_windows == 'false' || needs.build-windows.result == 'success')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: orca-custom
       - uses: actions/download-artifact@v4
+        if: needs.prepare.outputs.build_mac == 'true'
         with:
           name: custom-mac
+          path: release-assets
+      - uses: actions/download-artifact@v4
+        if: needs.prepare.outputs.build_windows == 'true'
+        with:
+          name: custom-windows
+          path: release-assets
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          version=$(gh api "repos/$GH_REPO/contents/orca-custom/base.json?ref=$GITHUB_SHA" --jq .content | base64 -d | jq -r .tag)
-          tag="custom-$version-${GITHUB_SHA:0:12}"
-          if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" Orca-Custom-arm64.zip --target "$GITHUB_SHA" --title "Orca Custom $version · arm64" --notes "Personal, ad-hoc signed Apple Silicon build based on stablyai/orca $version. Includes cross-host chat tabs and workspace split views. No Apple notarization. Source $GITHUB_SHA."
-          fi
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+          RELEASE_REVISION: ${{ needs.prepare.outputs.revision }}
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+        run: bash orca-custom/release.sh publish
